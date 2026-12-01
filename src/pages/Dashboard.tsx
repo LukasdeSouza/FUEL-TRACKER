@@ -17,6 +17,8 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { InmetroCatalogModal } from '@/components/InmetroCatalogModal';
+import { INMETRO_VEHICLES_DATABASE, InmetroVehiclePreset } from '@/data/inmetroVehicles';
 import {
   Gauge,
   DollarSign,
@@ -31,6 +33,8 @@ import {
   ChevronRight,
   ShieldCheck,
   Plus,
+  Sparkles,
+  BookOpen,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -48,7 +52,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 
 export const Dashboard: React.FC = () => {
-  const { selectedVehicle, vehicles } = useVehicle();
+  const { selectedVehicle, vehicles, addVehicle } = useVehicle();
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -56,6 +60,7 @@ export const Dashboard: React.FC = () => {
   const [cycles, setCycles] = useState<ConsumptionCycle[]>([]);
   const [anomalies, setAnomalies] = useState<AnomalyReport[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isCatalogOpen, setIsCatalogOpen] = useState(false);
 
   useEffect(() => {
     async function loadData() {
@@ -87,15 +92,73 @@ export const Dashboard: React.FC = () => {
     loadData();
   }, [selectedVehicle?.id, user?.id]);
 
+  const handleAddPresetFromDashboard = async (preset: InmetroVehiclePreset) => {
+    if (!user) return;
+    try {
+      await addVehicle({
+        user_id: user.id,
+        brand: preset.brand,
+        model: preset.model,
+        year: preset.year,
+        version: preset.version,
+        engine: preset.engine,
+        transmission: preset.transmission,
+        tank_capacity: preset.tank_capacity,
+        compatible_fuels: preset.compatible_fuels,
+        reference_city_gasoline: preset.reference_city_gasoline,
+        reference_highway_gasoline: preset.reference_highway_gasoline,
+        reference_city_ethanol: preset.reference_city_ethanol,
+        reference_highway_ethanol: preset.reference_highway_ethanol,
+        is_active: true,
+      });
+    } catch (e) {
+      console.error('Error adding vehicle preset', e);
+    }
+  };
+
   if (!selectedVehicle) {
+    const popularPresets = INMETRO_VEHICLES_DATABASE.filter(v => v.isPopular).slice(0, 4);
+
     return (
-      <div className="max-w-4xl mx-auto py-12">
+      <div className="max-w-4xl mx-auto py-8 space-y-6">
         <EmptyState
           icon={Fuel}
           title="Nenhum veículo selecionado"
-          description="Cadastre ou selecione um veículo para visualizar as análises de consumo, histórico de abastecimentos e métricas."
-          actionLabel="Cadastrar Primeiro Veículo"
-          onAction={() => navigate('/vehicles')}
+          description="Cadastre ou escolha seu carro direto do nosso catálogo Inmetro com médias oficiais de fábrica já preenchidas."
+          actionLabel="Abrir Catálogo Inmetro / PBEV"
+          onAction={() => setIsCatalogOpen(true)}
+        />
+
+        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 text-center space-y-3">
+          <p className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center justify-center gap-1.5">
+            <Sparkles className="w-4 h-4 text-emerald-400" />
+            Ou adicione um dos mais vendidos do Brasil em 1 clique:
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+            {popularPresets.map(preset => (
+              <button
+                key={preset.id}
+                onClick={() => handleAddPresetFromDashboard(preset)}
+                className="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-500 hover:bg-emerald-500/10 text-left transition-all group"
+              >
+                <span className="text-[10px] font-bold text-emerald-400 block uppercase">
+                  {preset.brand}
+                </span>
+                <span className="text-xs font-bold text-white group-hover:text-emerald-300 transition-colors block">
+                  {preset.model}
+                </span>
+                <span className="text-[10px] text-slate-500 block truncate">
+                  {preset.version}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <InmetroCatalogModal
+          isOpen={isCatalogOpen}
+          onClose={() => setIsCatalogOpen(false)}
+          onSelect={handleAddPresetFromDashboard}
         />
       </div>
     );

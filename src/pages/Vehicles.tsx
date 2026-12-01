@@ -9,6 +9,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { InmetroCatalogModal } from '@/components/InmetroCatalogModal';
+import { InmetroVehiclePreset, INMETRO_VEHICLES_DATABASE } from '@/data/inmetroVehicles';
 import {
   Car,
   Plus,
@@ -19,14 +21,18 @@ import {
   Fuel,
   Settings,
   Shield,
+  Sparkles,
+  BookOpen,
 } from 'lucide-react';
 import { getFuelTypeInfo } from '@/lib/utils';
+import confetti from 'canvas-confetti';
 
 export const Vehicles: React.FC = () => {
   const { vehicles, selectedVehicle, selectVehicle, addVehicle, editVehicle, removeVehicle } = useVehicle();
   const { user } = useAuth();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isCatalogOpen, setIsCatalogOpen] = useState(false);
   const [editingVehicle, setEditingVehicle] = useState<Vehicle | null>(null);
   const [deleteConfirmVehicle, setDeleteConfirmVehicle] = useState<Vehicle | null>(null);
   const [loading, setLoading] = useState(false);
@@ -66,6 +72,55 @@ export const Vehicles: React.FC = () => {
     setIsModalOpen(true);
   };
 
+  const handleApplyPreset = (preset: InmetroVehiclePreset) => {
+    setBrand(preset.brand);
+    setModel(preset.model);
+    setYear(preset.year);
+    setVersion(preset.version);
+    setEngine(preset.engine);
+    setTransmission(preset.transmission);
+    setTankCapacity(preset.tank_capacity);
+    setCompatibleFuels(preset.compatible_fuels);
+    setRefCityGasoline(preset.reference_city_gasoline ? String(preset.reference_city_gasoline) : '');
+    setRefHighwayGasoline(preset.reference_highway_gasoline ? String(preset.reference_highway_gasoline) : '');
+    setRefCityEthanol(preset.reference_city_ethanol ? String(preset.reference_city_ethanol) : '');
+    setRefHighwayEthanol(preset.reference_highway_ethanol ? String(preset.reference_highway_ethanol) : '');
+    setIsModalOpen(true);
+  };
+
+  const handleQuickAddFromCatalog = async (preset: InmetroVehiclePreset) => {
+    if (!user) return;
+    setLoading(true);
+    try {
+      await addVehicle({
+        user_id: user.id,
+        brand: preset.brand,
+        model: preset.model,
+        year: preset.year,
+        version: preset.version,
+        engine: preset.engine,
+        transmission: preset.transmission,
+        tank_capacity: preset.tank_capacity,
+        compatible_fuels: preset.compatible_fuels,
+        reference_city_gasoline: preset.reference_city_gasoline,
+        reference_highway_gasoline: preset.reference_highway_gasoline,
+        reference_city_ethanol: preset.reference_city_ethanol,
+        reference_highway_ethanol: preset.reference_highway_ethanol,
+        is_active: true,
+      });
+
+      confetti({
+        particleCount: 40,
+        spread: 60,
+        origin: { y: 0.8 },
+      });
+    } catch (e) {
+      console.error('Error adding vehicle from preset', e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const openEditModal = (vehicle: Vehicle) => {
     setEditingVehicle(vehicle);
     setBrand(vehicle.brand);
@@ -87,7 +142,7 @@ export const Vehicles: React.FC = () => {
 
   const handleFuelToggle = (fuel: FuelType) => {
     if (compatibleFuels.includes(fuel)) {
-      if (compatibleFuels.length === 1) return; // Must have at least 1
+      if (compatibleFuels.length === 1) return;
       setCompatibleFuels(compatibleFuels.filter(f => f !== fuel));
     } else {
       setCompatibleFuels([...compatibleFuels, fuel]);
@@ -145,6 +200,8 @@ export const Vehicles: React.FC = () => {
     }
   };
 
+  const popularPresets = INMETRO_VEHICLES_DATABASE.filter(v => v.isPopular).slice(0, 4);
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       {/* Page Header */}
@@ -155,13 +212,57 @@ export const Vehicles: React.FC = () => {
             Garagem de Veículos
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Cadastre seus veículos com especificações e médias de consumo oficiais (Inmetro) para comparativos.
+            Cadastre veículos manualmente ou escolha direto do nosso catálogo Inmetro com médias oficiais já preenchidas.
           </p>
         </div>
-        <Button onClick={openCreateModal} className="gap-2">
-          <Plus className="w-4 h-4" />
-          Cadastrar Veículo
-        </Button>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button
+            onClick={() => setIsCatalogOpen(true)}
+            variant="outline"
+            className="gap-2 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10 shadow-sm"
+          >
+            <BookOpen className="w-4 h-4 text-emerald-400" />
+            Catálogo Inmetro / PBEV
+          </Button>
+          <Button onClick={openCreateModal} className="gap-2">
+            <Plus className="w-4 h-4" />
+            Cadastrar Manual
+          </Button>
+        </div>
+      </div>
+
+      {/* Instant Inmetro Shortcut Banner */}
+      <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-950/40 via-slate-900 to-slate-900 border border-emerald-500/30 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1">
+              <Sparkles className="w-3.5 h-3.5" /> Adição Rápida sem Digitação
+            </span>
+            <Badge variant="success" className="text-[10px]">
+              Tabela Inmetro Integrada
+            </Badge>
+          </div>
+          <h3 className="text-sm font-bold text-white">
+            Adicione modelos populares do Brasil em 1 clique
+          </h3>
+          <p className="text-xs text-slate-400 max-w-xl leading-relaxed">
+            Todas as médias oficiais de consumo (cidade e estrada para gasolina e etanol), capacidade do tanque e motorização já vêm configuradas.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          {popularPresets.map(preset => (
+            <button
+              key={preset.id}
+              onClick={() => handleQuickAddFromCatalog(preset)}
+              disabled={loading}
+              className="px-3 py-1.5 rounded-xl bg-slate-950/80 border border-slate-700/80 hover:border-emerald-500 hover:bg-emerald-500/10 text-xs text-slate-200 transition-all font-semibold flex items-center gap-1.5 shadow-sm"
+            >
+              <Plus className="w-3.5 h-3.5 text-emerald-400" />
+              {preset.brand} {preset.model}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Vehicle Grid */}
@@ -169,9 +270,9 @@ export const Vehicles: React.FC = () => {
         <EmptyState
           icon={Car}
           title="Nenhum veículo cadastrado"
-          description="Cadastre seu primeiro veículo para começar a controlar seus abastecimentos, viagens e consumo."
-          actionLabel="Cadastrar Primeiro Veículo"
-          onAction={openCreateModal}
+          description="Selecione um modelo no catálogo Inmetro acima ou cadastre manualmente para começar a acompanhar seu consumo."
+          actionLabel="Abrir Catálogo Inmetro"
+          onAction={() => setIsCatalogOpen(true)}
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -329,6 +430,27 @@ export const Vehicles: React.FC = () => {
         size="lg"
       >
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Inmetro Auto-fill button */}
+          {!editingVehicle && (
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-emerald-400" />
+                <span className="text-xs font-semibold text-emerald-300">
+                  Deseja preencher automaticamente com dados do Inmetro?
+                </span>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setIsCatalogOpen(true)}
+                className="text-xs border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/20"
+              >
+                Abrir Catálogo
+              </Button>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label="Marca"
@@ -350,7 +472,7 @@ export const Vehicles: React.FC = () => {
             <Input
               label="Ano Modelo"
               type="number"
-              placeholder="Ex: 2023"
+              placeholder="Ex: 2024"
               value={year}
               onChange={e => setYear(Number(e.target.value))}
               required
@@ -429,7 +551,7 @@ export const Vehicles: React.FC = () => {
             </div>
           </div>
 
-          {/* Reference Consumption Fields (Section 4: Vehicle Reference Consumption) */}
+          {/* Reference Consumption Fields (Section 4) */}
           <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3 mt-4">
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
@@ -496,6 +618,13 @@ export const Vehicles: React.FC = () => {
           </div>
         </form>
       </Modal>
+
+      {/* Inmetro Catalog Preset Modal */}
+      <InmetroCatalogModal
+        isOpen={isCatalogOpen}
+        onClose={() => setIsCatalogOpen(false)}
+        onSelect={handleApplyPreset}
+      />
 
       {/* Delete Confirmation Modal */}
       <ConfirmationModal
