@@ -22,10 +22,10 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const DEMO_USER: User = {
   id: '00000000-0000-0000-0000-000000000001',
   app_metadata: {},
-  user_metadata: { full_name: 'Lucas Silva' },
+  user_metadata: { full_name: 'Usuário Demonstração' },
   aud: 'authenticated',
   created_at: new Date().toISOString(),
-  email: 'lucas@autofuel.app',
+  email: 'demo@autofuel.app',
   phone: '',
   role: 'authenticated',
   updated_at: new Date().toISOString(),
@@ -34,7 +34,7 @@ const DEMO_USER: User = {
 const DEMO_PROFILE: Profile = {
   id: DEMO_USER.id,
   email: DEMO_USER.email!,
-  full_name: 'Lucas Silva',
+  full_name: 'Usuário Demonstração',
   preferred_currency: 'BRL',
   distance_unit: 'km',
   volume_unit: 'L',
@@ -50,38 +50,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isDemoUser, setIsDemoUser] = useState(false);
 
   useEffect(() => {
-    // Check if demo user was logged in previously
-    const savedDemo = localStorage.getItem('autofuel_is_demo');
-    if (savedDemo === 'true') {
-      setUser(DEMO_USER);
-      setProfile(DEMO_PROFILE);
-      setIsDemoUser(true);
-      setLoading(false);
-      seedSampleData(DEMO_USER.id);
-      return;
-    }
-
-    // Check active Supabase session
+    // 1. First, check if there is an active Supabase session
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
       if (session?.user) {
+        setSession(session);
+        setUser(session.user);
+        setIsDemoUser(false);
         loadProfile(session.user.id, session.user.email);
-        seedSampleData(session.user.id);
-      } else {
-        // Automatically activate demo for frictionless first visit if user wants
+        setLoading(false);
+        return;
+      }
+
+      // 2. If no Supabase session, check if user explicitly activated Demo Mode
+      const isDemoActive = localStorage.getItem('autofuel_is_demo') === 'true';
+      if (isDemoActive) {
         setUser(DEMO_USER);
         setProfile(DEMO_PROFILE);
         setIsDemoUser(true);
-        seedSampleData(DEMO_USER.id);
+      } else {
+        // User is NOT logged in - will be redirected to /auth
+        setUser(null);
+        setProfile(null);
+        setIsDemoUser(false);
       }
       setLoading(false);
     }).catch(() => {
-      // Offline fallback: use demo user
-      setUser(DEMO_USER);
-      setProfile(DEMO_PROFILE);
-      setIsDemoUser(true);
-      seedSampleData(DEMO_USER.id);
+      // Supabase unavailable / offline
+      const isDemoActive = localStorage.getItem('autofuel_is_demo') === 'true';
+      if (isDemoActive) {
+        setUser(DEMO_USER);
+        setProfile(DEMO_PROFILE);
+        setIsDemoUser(true);
+      } else {
+        setUser(null);
+        setProfile(null);
+        setIsDemoUser(false);
+      }
       setLoading(false);
     });
 
@@ -92,7 +96,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIsDemoUser(false);
         localStorage.removeItem('autofuel_is_demo');
         loadProfile(session.user.id, session.user.email);
-        seedSampleData(session.user.id);
+      } else {
+        // If not in demo mode, clear user
+        const isDemo = localStorage.getItem('autofuel_is_demo') === 'true';
+        if (!isDemo) {
+          setUser(null);
+          setProfile(null);
+          setIsDemoUser(false);
+        }
       }
       setLoading(false);
     });
@@ -121,7 +132,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setProfile(fallbackProfile);
       }
     } catch {
-      // Profile table might not be loaded yet
       setProfile({
         id: userId,
         email: email || '',
@@ -144,7 +154,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIsDemoUser(false);
         localStorage.removeItem('autofuel_is_demo');
         await loadProfile(data.user.id, data.user.email);
-        await seedSampleData(data.user.id);
       }
       return {};
     } catch (err: any) {
@@ -167,7 +176,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIsDemoUser(false);
         localStorage.removeItem('autofuel_is_demo');
         await loadProfile(data.user.id, data.user.email);
-        await seedSampleData(data.user.id);
       }
       return {};
     } catch (err: any) {
@@ -182,6 +190,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.warn('SignOut error', err);
     }
     localStorage.removeItem('autofuel_is_demo');
+    localStorage.removeItem('autofuel_selected_vehicle_id');
     setUser(null);
     setSession(null);
     setProfile(null);

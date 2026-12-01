@@ -7,8 +7,14 @@ import { Card } from '@/components/ui/Card';
 import { Fuel, ShieldCheck, Zap, Gauge, Sparkles, CheckCircle2 } from 'lucide-react';
 
 export const Auth: React.FC = () => {
-  const { signIn, signUp, loginAsDemo } = useAuth();
+  const { user, signIn, signUp, loginAsDemo } = useAuth();
   const navigate = useNavigate();
+
+  React.useEffect(() => {
+    if (user) {
+      navigate('/', { replace: true });
+    }
+  }, [user, navigate]);
 
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');

@@ -60,7 +60,7 @@ export async function getVehicles(userId?: string): Promise<Vehicle[]> {
         .select('*')
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
-      if (!error && data && data.length > 0) {
+      if (!error && Array.isArray(data)) {
         setLocal(STORAGE_KEYS.VEHICLES, data);
         return data as Vehicle[];
       }
@@ -148,6 +148,16 @@ export async function deleteVehicle(id: string): Promise<void> {
   }
   const local = getLocal<Vehicle[]>(STORAGE_KEYS.VEHICLES, []);
   setLocal(STORAGE_KEYS.VEHICLES, local.filter(v => v.id !== id));
+
+  // Also clean up linked refuelings, trips and cycles
+  const refuelings = getLocal<Refueling[]>(STORAGE_KEYS.REFUELINGS, []);
+  setLocal(STORAGE_KEYS.REFUELINGS, refuelings.filter(r => r.vehicle_id !== id));
+
+  const trips = getLocal<Trip[]>(STORAGE_KEYS.TRIPS, []);
+  setLocal(STORAGE_KEYS.TRIPS, trips.filter(t => t.vehicle_id !== id));
+
+  const cycles = getLocal<ConsumptionCycle[]>(STORAGE_KEYS.CYCLES, []);
+  setLocal(STORAGE_KEYS.CYCLES, cycles.filter(c => c.vehicle_id !== id));
 }
 
 // ==========================================
@@ -162,7 +172,7 @@ export async function getFuelStations(userId?: string): Promise<FuelStation[]> {
         .select('*')
         .eq('user_id', userId)
         .order('name', { ascending: true });
-      if (!error && data && data.length > 0) {
+      if (!error && Array.isArray(data)) {
         setLocal(STORAGE_KEYS.STATIONS, data);
         return data as FuelStation[];
       }
@@ -233,7 +243,7 @@ export async function getRefuelings(vehicleId?: string, userId?: string): Promis
       }
 
       const { data, error } = await query;
-      if (!error && data && data.length > 0) {
+      if (!error && Array.isArray(data)) {
         const allLocal = getLocal<Refueling[]>(STORAGE_KEYS.REFUELINGS, []);
         const filtered = vehicleId ? allLocal.filter(r => r.vehicle_id !== vehicleId) : [];
         setLocal(STORAGE_KEYS.REFUELINGS, [...data as Refueling[], ...filtered]);
@@ -372,7 +382,7 @@ export async function getTrips(vehicleId?: string, userId?: string): Promise<Tri
       }
 
       const { data, error } = await query;
-      if (!error && data && data.length > 0) {
+      if (!error && Array.isArray(data)) {
         const allLocal = getLocal<Trip[]>(STORAGE_KEYS.TRIPS, []);
         const filtered = vehicleId ? allLocal.filter(t => t.vehicle_id !== vehicleId) : [];
         setLocal(STORAGE_KEYS.TRIPS, [...data as Trip[], ...filtered]);
@@ -468,11 +478,18 @@ export async function getGpsPointsForTrip(tripId: string): Promise<GpsPoint[]> {
 }
 
 // ==========================================
-// SEED REALISTIC INITIAL DATA (First-run UX)
+// SEED REALISTIC INITIAL DATA (Demo Mode Only)
 // ==========================================
-export async function seedSampleData(userId: string): Promise<void> {
+export async function seedSampleData(userId: string, force = false): Promise<void> {
+  const initKey = `autofuel_demo_initialized_${userId}`;
+  if (localStorage.getItem(initKey) && !force) {
+    // Already initialized once for demo; do not overwrite user changes or deletions!
+    return;
+  }
+  localStorage.setItem(initKey, 'true');
+
   const existingVehicles = getLocal<Vehicle[]>(STORAGE_KEYS.VEHICLES, []);
-  if (existingVehicles.length > 0) return;
+  if (existingVehicles.length > 0 && !force) return;
 
   const now = new Date();
   const daysAgo = (days: number) => new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
