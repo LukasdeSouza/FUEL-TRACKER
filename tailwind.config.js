@@ -37,23 +37,12 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        fuel: {
-          gasoline: "#3b82f6", // Blue
-          additive: "#8b5cf6", // Purple
-          ethanol: "#10b981",  // Emerald green
-          diesel: "#f59e0b",   // Amber
-          cng: "#06b6d4"       // Cyan
-        }
       },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
-      boxShadow: {
-        'glow-primary': '0 0 20px -5px rgba(16, 185, 129, 0.3)',
-        'glow-blue': '0 0 20px -5px rgba(59, 130, 246, 0.3)',
-      }
     },
   },
   plugins: [],

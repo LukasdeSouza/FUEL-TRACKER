@@ -9,15 +9,7 @@ import {
   searchInmetroVehicles,
   getAvailableBrands,
 } from '@/data/inmetroVehicles';
-import {
-  Search,
-  Sparkles,
-  Car,
-  ShieldCheck,
-  Check,
-  Fuel,
-  Gauge,
-} from 'lucide-react';
+import { Search, ShieldCheck, Check } from 'lucide-react';
 
 interface InmetroCatalogModalProps {
   isOpen: boolean;
@@ -49,35 +41,30 @@ export const InmetroCatalogModal: React.FC<InmetroCatalogModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Catálogo Oficial Inmetro / PBEV"
-      description="Escolha seu veículo para carregar instantaneamente especificações técnicas e médias de consumo oficiais."
+      title="Escolher Veículo (Tabela Inmetro)"
+      description="Clique no seu carro para já carregar o consumo oficial de referência."
       size="xl"
     >
       <div className="space-y-4">
-        {/* Search bar */}
-        <div className="relative">
-          <Input
-            placeholder="Buscar por marca, modelo ou versão (ex: Onix, Polo, Corolla, HB20, Compass)..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            icon={<Search className="w-4 h-4" />}
-            className="pl-10"
-            autoFocus
-          />
-        </div>
+        <Input
+          placeholder="Buscar por marca ou modelo (ex: Onix, Polo, Corolla, HB20)..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          icon={<Search className="w-4 h-4" />}
+          autoFocus
+        />
 
-        {/* Brand filter tags */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none text-xs">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-2 text-xs">
           <button
             type="button"
             onClick={() => setSelectedBrand('all')}
-            className={`px-3 py-1.5 rounded-xl font-semibold shrink-0 transition-colors ${
+            className={`px-3 py-1.5 rounded-xl font-bold shrink-0 transition-colors ${
               selectedBrand === 'all'
-                ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                ? 'bg-red-600 text-white shadow-sm'
+                : 'bg-slate-100 text-slate-600 hover:text-slate-900'
             }`}
           >
-            Todas as Marcas ({INMETRO_VEHICLES_DATABASE.length})
+            Todas ({INMETRO_VEHICLES_DATABASE.length})
           </button>
           {brands.map(b => {
             const count = INMETRO_VEHICLES_DATABASE.filter(v => v.brand === b).length;
@@ -86,10 +73,10 @@ export const InmetroCatalogModal: React.FC<InmetroCatalogModalProps> = ({
                 key={b}
                 type="button"
                 onClick={() => setSelectedBrand(b)}
-                className={`px-3 py-1.5 rounded-xl font-semibold shrink-0 transition-colors ${
+                className={`px-3 py-1.5 rounded-xl font-bold shrink-0 transition-colors ${
                   selectedBrand === b
-                    ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                    : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                    ? 'bg-red-600 text-white shadow-sm'
+                    : 'bg-slate-100 text-slate-600 hover:text-slate-900'
                 }`}
               >
                 {b} ({count})
@@ -98,18 +85,17 @@ export const InmetroCatalogModal: React.FC<InmetroCatalogModalProps> = ({
           })}
         </div>
 
-        {/* Vehicle Results Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto pr-1">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[55vh] overflow-y-auto pr-1">
           {filtered.map(item => (
             <div
               key={item.id}
               onClick={() => handleSelectPreset(item)}
-              className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-emerald-500/60 hover:bg-slate-900/90 transition-all cursor-pointer group flex flex-col justify-between space-y-3"
+              className="p-4 rounded-xl bg-white border border-slate-200 hover:border-red-500 hover:bg-red-50/30 transition-all cursor-pointer group flex flex-col justify-between space-y-2.5"
             >
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-red-600">
                       {item.brand}
                     </span>
                     <Badge variant="outline" className="text-[10px]">
@@ -117,39 +103,38 @@ export const InmetroCatalogModal: React.FC<InmetroCatalogModalProps> = ({
                     </Badge>
                   </div>
                   {item.isPopular && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
-                      Popular no Brasil
-                    </span>
+                    <Badge variant="warning" className="text-[10px]">
+                      Popular
+                    </Badge>
                   )}
                 </div>
 
-                <h3 className="text-base font-bold text-white group-hover:text-emerald-300 transition-colors">
+                <h3 className="text-base font-bold text-slate-900 group-hover:text-red-600 transition-colors">
                   {item.model}{' '}
-                  <span className="text-xs font-normal text-slate-400">
+                  <span className="text-xs font-normal text-slate-500">
                     {item.version}
                   </span>
                 </h3>
 
-                <p className="text-xs text-slate-400 mt-1">
-                  {item.engine} • {item.transmission} • Tanque {item.tank_capacity}L
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {item.engine} • Tanque {item.tank_capacity}L
                 </p>
               </div>
 
-              {/* Inmetro Numbers Preview */}
-              <div className="grid grid-cols-2 gap-2 text-[11px] p-2.5 rounded-lg bg-slate-900/90 border border-slate-800/80">
+              <div className="grid grid-cols-2 gap-2 text-[11px] p-2.5 rounded-lg bg-yellow-50 border border-yellow-200">
                 <div>
-                  <span className="text-slate-500 block text-[10px] uppercase font-semibold">
-                    Gasolina (Inmetro)
+                  <span className="text-slate-500 block text-[10px] uppercase font-bold">
+                    Gasolina
                   </span>
-                  <span className="text-emerald-400 font-bold font-mono">
+                  <span className="text-slate-900 font-bold">
                     {item.reference_city_gasoline || '-'} cid / {item.reference_highway_gasoline || '-'} est
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px] uppercase font-semibold">
-                    Etanol (Inmetro)
+                  <span className="text-slate-500 block text-[10px] uppercase font-bold">
+                    Etanol
                   </span>
-                  <span className="text-emerald-400 font-bold font-mono">
+                  <span className="text-slate-900 font-bold">
                     {item.reference_city_ethanol || '-'} cid / {item.reference_highway_ethanol || '-'} est
                   </span>
                 </div>
@@ -157,9 +142,9 @@ export const InmetroCatalogModal: React.FC<InmetroCatalogModalProps> = ({
 
               <div className="flex items-center justify-between pt-1">
                 <span className="text-[11px] text-slate-500 flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Referência PBEV
+                  <ShieldCheck className="w-3.5 h-3.5 text-red-600" /> Inmetro PBEV
                 </span>
-                <span className="text-xs font-bold text-emerald-400 group-hover:translate-x-1 transition-transform flex items-center gap-1">
+                <span className="text-xs font-bold text-red-600 flex items-center gap-1">
                   Selecionar <Check className="w-3.5 h-3.5" />
                 </span>
               </div>
@@ -168,15 +153,12 @@ export const InmetroCatalogModal: React.FC<InmetroCatalogModalProps> = ({
 
           {filtered.length === 0 && (
             <div className="col-span-2 py-12 text-center text-xs text-slate-500">
-              Nenhum veículo encontrado com o termo "{search}". Você também pode cadastrar seu modelo manualmente.
+              Nenhum veículo encontrado para "{search}".
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-between pt-3 border-t border-slate-800">
-          <span className="text-[11px] text-slate-400">
-            Dados aferidos pelo Programa Brasileiro de Etiquetagem Veicular (PBEV / Inmetro)
-          </span>
+        <div className="flex items-center justify-end pt-3 border-t border-slate-100">
           <Button variant="outline" size="sm" onClick={onClose}>
             Fechar
           </Button>

@@ -61,19 +61,19 @@ export function formatDate(dateStr: string, includeTime: boolean = false): strin
 export function getFuelTypeInfo(fuelType: FuelType | 'mixed' | string) {
   switch (fuelType) {
     case 'gasoline':
-      return { label: 'Gasolina Comum', color: 'bg-blue-500/10 text-blue-400 border-blue-500/20' };
+      return { label: 'Gasolina', color: 'bg-red-50 text-red-700 border-red-200' };
     case 'additive_gasoline':
-      return { label: 'Gasolina Aditivada', color: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20' };
+      return { label: 'Aditivada', color: 'bg-amber-50 text-amber-800 border-amber-200' };
     case 'ethanol':
-      return { label: 'Etanol', color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' };
+      return { label: 'Etanol', color: 'bg-yellow-100 text-amber-900 border-yellow-300' };
     case 'diesel':
-      return { label: 'Diesel', color: 'bg-amber-500/10 text-amber-400 border-amber-500/20' };
+      return { label: 'Diesel', color: 'bg-slate-100 text-slate-800 border-slate-300' };
     case 'cng':
-      return { label: 'GNV', color: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20' };
+      return { label: 'GNV', color: 'bg-sky-50 text-sky-700 border-sky-200' };
     case 'mixed':
-      return { label: 'Combustível Misto', color: 'bg-purple-500/10 text-purple-400 border-purple-500/20' };
+      return { label: 'Misto', color: 'bg-orange-50 text-orange-700 border-orange-200' };
     default:
-      return { label: 'Outro', color: 'bg-slate-500/10 text-slate-400 border-slate-500/20' };
+      return { label: 'Outro', color: 'bg-slate-100 text-slate-700 border-slate-200' };
   }
 }
 
